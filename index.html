@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planeación Preescolar</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+<style>
+body{font-family:system-ui,sans-serif;margin:0 auto;max-width:720px;padding:14px;background:#fff;color:#222}
+h1{font-size:1.4rem}h2{font-size:1.05rem;margin-top:22px;color:#a85b00}
+input,select,button{font:inherit;padding:9px;margin:4px 0;width:100%;box-sizing:border-box}
+input[type=checkbox]{width:auto;margin-right:8px}
+label{display:block;margin:7px 0}button{background:#f5a623;border:0;border-radius:8px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:.9rem}td{border:1px solid #333;padding:6px;vertical-align:top}
+td:first-child{width:28%;font-weight:700}
+@media print{.no{display:none}}
+</style></head><body>
+<div class="no">
+<h1>Planeación Preescolar</h1>
+<h2>1. Sube tu programa Analítico (.docx)</h2>
+<input type="file" id="file" accept=".docx"><p id="msg"></p>
+<div id="form" hidden>
+<h2>2. Datos</h2>
+<input id="jardin" placeholder="Jardín de niños y CCT">
+<input id="grupo" placeholder="Grupo">
+<select id="grado"><option value="1">1° grado</option><option value="2">2° grado</option><option value="3">3° grado</option></select>
+<input id="nombre" placeholder="Nombre del proyecto">
+<h2>3. Problemática</h2><select id="prob"></select>
+<h2>4. Campos formativos y contenidos</h2><div id="cont"></div>
+<h2>5. Ejes articuladores</h2><div id="ejes"></div>
+<h2>6. Modalidad y días</h2>
+<select id="mod"></select>
+<input id="dias" type="number" min="6" max="30" value="10">
+<input id="eval" value="Diario de trabajo">
+<h2>7. Apoyos (opcional)</h2><div id="apoyos"></div>
+<button id="gen">Generar planeación</button>
+</div></div>
+<div id="out" contenteditable="true"></div>
+<div class="no" id="acc" hidden><button id="word">Descargar en Word</button><button onclick="print()">Imprimir o guardar PDF</button></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let probs=[];
+["Inclusión","Pensamiento crítico","Interculturalidad crítica","Igualdad de género","Vida saludable","Apropiación de las culturas a través de la lectura y la escritura","Artes y experiencias estéticas"]
+.forEach(e=>$("ejes").insertAdjacentHTML("beforeend",`<label><input type="checkbox" value="${e}">${e}</label>`));
+
+const MOM={
+"Proyecto":[["Punto de partida","Exploramos experiencias y saberes previos y elegimos la situación o problema"],["Planeación","Acordamos qué haremos, para qué, quiénes, cuándo y con qué materiales"],["¡A trabajar!",1],["Comunicamos nuestros logros","Presentamos hallazgos y producciones a la comunidad"],["Reflexión sobre el aprendizaje","Conversamos sobre lo aprendido, las dificultades y las mejoras"]],
+"Taller crítico":[["Situación inicial","Dialogamos sobre el tema y lo que queremos lograr"],["Organización de las acciones","Acordamos actividades, espacios, materiales y tiempos"],["Puesta en marcha",1],["Valoramos lo aprendido","Exponemos las producciones y valoramos qué aprendimos y cómo trabajamos"]],
+"Rincones de aprendizaje":[["Saberes previos","Recuperamos lo que saben mediante una situación cotidiana"],["Asamblea inicial y planeación","Presentamos los rincones, acordamos reglas y cada quien elige"],["Exploración de los rincones",1],["Compartimos lo aprendido","En asamblea compartimos logros, dificultades y producciones"],["Reflexión sobre el aprendizaje","Valoramos lo vivido y lo que conviene mejorar"]],
+"Centros de interés":[["En contacto con la realidad","Observamos y manipulamos objetos o elementos que despierten curiosidad"],["Identificación e integración",1],["Expresión","Comunicamos lo descubierto con dibujo, modelado, música, teatro o textos"]],
+"Unidad didáctica":[["Lectura de la realidad","Observamos un aspecto de la realidad y planteamos preguntas"],["Identificación de la trama y complejizar","Relacionamos saberes y organizamos las preguntas"],["Planificación y organización del trabajo","Acordamos acciones, fuentes, materiales y apoyos"],["Exploración y descubrimiento",1],["Participación activa y horizontal","Proponemos y realizamos una mejora en la escuela o comunidad"],["Valoración de la experiencia","Compartimos y valoramos lo aprendido"]],
+"Aprendizaje basado en juegos":[["Planteamiento del juego","Conversamos sobre juegos conocidos, presentamos el juego y acordamos reglas"],["Desarrollo de las actividades",1],["Compartimos la experiencia","Contamos o enseñamos el juego a otras personas"],["Comunidad de juego","Reflexionamos sobre la participación, el respeto y el papel de cada quien"]]
+};
+for(const m in MOM)$("mod").add(new Option(m));
+const LIBRO=[["El traje del armadillo (pp. 6-7)", "Un abejorro con gorro (pp. 8-9)", "La kermés (pp. 10-11)", "Señales que nos ayudan (pp. 12-13)", "¿Cómo se sienten? (pp. 14-15)", "Gustos y disgustos (pp. 16-17)", "Exploradores de plantas (pp. 18-21)", "Lo que hago (pp. 22-23)", "Números al servicio de la comunidad (pp. 24-25)", "Mis juguetes y artefactos (p. 26)", "Creamos personajes (p. 27)", "Interactuamos con la naturaleza (pp. 28-29)", "Cambiamos con el paso del tiempo (pp. 30-31)", "Veo y aprendo de mi familia (pp. 32-35)", "Paisajes de mis derechos (pp. 36-37)", "Nuestras familias son distintas (pp. 38-41)", "¡A mí me gusta bailar! (pp. 42-45)", "¡Descubrimos cómo se mueven los animales! (pp. 46-53)", "Las emociones y el entorno (pp. 54-55)", "¿Qué riesgos reconocemos en la casa? (pp. 56-59)", "Un día saludable (pp. 60-64)"], ["La fábula del zorro y el conejo (pp. 6-7)", "Las manchas del jaguar Balam (pp. 8-9)", "Dime cómo suena... y te diré quién es (pp. 10-11)", "¡Hola! ¡Adiós! (pp. 12-13)", "Exploradores de la naturaleza (pp. 14-15)", "La tragedia del jaguar (pp. 16-17)", "Cuidamos a los animales (pp. 18-19)", "¿Cuántos hay? (pp. 20-21)", "En el zoológico (pp. 22-23)", "Fabrico mis propios colores (pp. 24-25)", "¡Manos a la masa! (pp. 26-27)", "Paseo por el bosque (pp. 28-29)", "Encontramos los cambios (pp. 30-31)", "Servicios para la comunidad (pp. 32-33)", "Hablemos de nuestros derechos (pp. 34-35)", "Lazos familiares (pp. 36-37)", "Celebrar en conjunto, celebrar diferente (pp. 38-39)", "¡A movernos! (pp. 40-41)", "Situación, emoción y cuerpo (pp. 42-43)", "Situaciones de riesgo en la escuela (pp. 44-45)", "Un paseo por la salud (pp. 46-48)"], ["El conejo en la luna (pp. 6-7)", "El regalo del tlacuache (pp. 8-9)", "Melodías de mi corazón (pp.10-11)", "Yo soy... (pp. 12-13)", "Mercado de letreros (pp. 14-15)", "Feria de artesanías (pp. 16-17)", "La juguetería (pp. 18-19)", "¿Cómo cuido el entorno natural? (pp. 20-23)", "El proceso de la leche (pp. 24-25)", "¿Qué suena? (pp. 26-27)", "Historias familiares (pp. 28-29)", "Los servicios de mi comunidad (pp. 30-31)", "En casa, en la escuela y en mi comunidad están mis derechos (pp. 32-35)", "Convivir en familia (pp. 36-37)", "¡Celebrando la diversidad! (pp. 38-39)", "¿Qué pasó en el parque? (pp. 40-43)", "¿Cómo hago mi huerto? (pp. 44-47)", "en mi comunidad (pp. 48-51)", "¿Qué camino tomamos? (pp. 52-53)", "¡A manipular objetos! (pp. 54-56)"]],MATERIAL=["Dominó de objetos y colores", "Mi pizarra de recordatorios", "Así es mi casa, así es mi comunidad", "¡Juguemos a ensartar!", "¡Juguemos a crear historias!", "Uno, dos y tres, aumenta otra vez", "Cambios con el paso del tiempo", "¡Expresando mis emociones!", "Títeres", "Figuras en todos lados", "Separado es mejor", "¡Así soy!", "¡Jugamos y nos cuidamos!", "Vuela, vuela...", "A comer saludable", "Cuerpos geométricos...", "Manitas... ¡A escena!", "Del 1 al 10", "Planeo mis días", "¡Cuento, siento y sigo!", "Postales de mi comunidad", "De pequeños a grandes", "Sabores saludables", "Agradecer y cuidar a la naturaleza", "Alfabeto móvil", "Los dados del movimiento", "Manos pequeñas, grandes acciones", "Me cuido", "Maravillas de la naturaleza", "¿Cuánto cuesta...?", "Lo que hago cada día", "El mercado", "Mis zapatos", "¿Contamos una historia?", "Adivina", "Planificador semanal", "Monedas", "Tangram", "El grito de Dolores, la Independencia de México", "Lotería cuido a la naturaleza", "Un animal muy singular", "Cuido mi cuerpo", "Adivina quién soy", "Lo que podemos ser", "Yo me siento...", "¿Qué rima con...?", "Dominó", "Alfabeto móvil", "Cuenta conmigo, cuento contigo", "¡Animalitos!", "Teatro Nueva Escuela Mexicana"];
+function apoyos(){
+  const caja=(t,a)=>`<details><summary>${t}</summary>${a.map(x=>`<label><input type="checkbox" value="${esc(t+": "+x)}">${esc(x)}</label>`).join("")}</details>`;
+  $("apoyos").innerHTML=caja("Libro Explorar e imaginar",LIBRO[$("grado").value-1])+caja("Material manipulable",MATERIAL);
+}
+apoyos();
+$("grado").addEventListener("change",apoyos);
+function texto(el){
+  const c=el.cloneNode(true);
+  c.querySelectorAll("br").forEach(b=>b.replaceWith("\n"));
+  const ps=[...c.querySelectorAll("p,li")];
+  return (ps.length?ps.map(p=>p.textContent).join("\n"):c.textContent).trim();
+}
+$("file").onchange=async e=>{
+  try{
+    const r=await mammoth.convertToHtml({arrayBuffer:await e.target.files[0].arrayBuffer()});
+    const doc=new DOMParser().parseFromString(r.value,"text/html");
+    probs=[];let titulo="";
+    for(const el of doc.body.children){
+      if(el.tagName!=="TABLE"){
+        if(/problem[aá]tica\s*\d/i.test(el.textContent))titulo=el.textContent.trim();
+        continue;
+      }
+      const rows=[...el.querySelectorAll("tr")];
+      if(!/PDA/.test(rows[0].textContent)||!/Campo/i.test(rows[0].textContent))continue;
+      const items=rows.slice(1).map(tr=>[...tr.children].map(texto)).filter(c=>c.length>=3)
+        .map(c=>({campo:c[0].replace(/\s+/g," "),cont:c[1].replace(/\s+/g," "),pda:c[2],ctx:(c[3]||"").replace(/Contextualizaci[oó]n\s*:/i,"").replace(/\s+/g," ").trim()}));
+      if(items.length)probs.push({titulo:titulo||"Problemática "+(probs.length+1),items});
+    }
+    if(!probs.length)throw 0;
+    $("prob").innerHTML=probs.map((p,i)=>`<option value="${i}">${esc(p.titulo)}</option>`).join("");
+    $("msg").textContent=`Listo: ${probs.length} problemáticas encontradas.`;
+    $("form").hidden=false;ver();
+  }catch(x){$("msg").textContent="No pude leer el archivo. Debe ser .docx con tablas de Campo Formativo, Contenido y PDA."}
+};
+function pda(t,g){
+  const parte=t.split(/(?=[123]\s*°\s*:)/).find(s=>s.trim().startsWith(g));
+  return parte?parte.replace(/^\s*\d\s*°\s*:/,"").trim():"";
+}
+function ver(){
+  const g=$("grado").value;
+  $("cont").innerHTML=probs[$("prob").value].items.map((x,i)=>{
+    const p=pda(x.pda,g);
+    return `<label><input type="checkbox" value="${i}" ${p?"":"disabled"}><b>${esc(x.campo)}:</b> ${esc(x.cont)}${p?"":" (sin PDA para este grado)"}</label>`}).join("");
+}
+$("prob").onchange=$("grado").onchange=ver;
+
+$("gen").onclick=()=>{
+  const p=probs[$("prob").value],g=$("grado").value;
+  const sel=[...document.querySelectorAll("#cont input:checked")].map(c=>p.items[c.value]);
+  const ejes=[...document.querySelectorAll("#ejes input:checked")].map(c=>c.value);
+  if(!sel.length||!ejes.length){alert("Elige al menos un contenido y un eje.");return}
+  const n=Math.min(30,Math.max(6,+$("dias").value||10));
+  const nom=$("nombre").value||"Nuestro proyecto";
+  const acciones=[
+    x=>`Exploramos y conversamos sobre: ${x.ctx||x.cont}`,
+    x=>`Experimentamos con distintos materiales a partir de: ${x.ctx||x.cont}`,
+    x=>`En equipos elaboramos una producción relacionada con: ${x.cont}`,
+    x=>`Compartimos lo realizado, atendiendo: ${pda(x.pda,g)}`
+  ];
+  const mom=MOM[$("mod").value],extra=n-mom.length+1,dias=[];
+  const ap=[...document.querySelectorAll("#apoyos input:checked")].map(c=>c.value);
+  let d=1,k=0,j=0;
+  for(const [fase,act] of mom){
+    const veces=act===1?extra:1;
+    for(let i=0;i<veces;i++,d++){
+      let t=act;
+      if(act===1){t=acciones[Math.floor(k/sel.length)%acciones.length](sel[k%sel.length]);k++;if(j<ap.length)t=t.replace(/\.+$/,"")+". Apoyo: "+ap[j++]}
+      else if(d===1)t+=` ("${nom}")`;
+      dias.push(`<p><b>Día ${d}. ${fase}:</b> ${esc(t.replace(/\.+$/,""))}.</p>`);
+    }
+  }
+  const lista=a=>a.map((t,i)=>`${i+1}. ${esc(t)}`).join("<br>");
+  const fila=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
+  $("out").innerHTML=`<p><b>${esc($("jardin").value)}</b><br>${g}° grado, grupo ${esc($("grupo").value)}</p><table border="1" style="border-collapse:collapse">`+
+    fila("Nombre del proyecto",esc(nom))+fila("Problemática",esc(p.titulo.replace(/^.*?\d\s*:/,"")))+
+    fila("Campos formativos",lista([...new Set(sel.map(x=>x.campo))]))+
+    fila("Contenidos",lista(sel.map(x=>x.cont)))+fila("Proceso de desarrollo de aprendizaje",lista(sel.map(x=>pda(x.pda,g))))+
+    fila("Ejes articuladores",lista(ejes))+fila("Modalidad",esc($("mod").value))+fila("Temporalidad",n+" días")+
+    (ap.length?fila("Recursos de apoyo",lista(ap)):"")+
+    fila("Evaluación formativa",esc($("eval").value))+fila("Secuencia de actividades",dias.join(""))+
+    `</table><p><br><br>_______________ Educadora &nbsp;&nbsp;&nbsp; _______________ Director(a)</p>`;
+  $("acc").hidden=false;$("out").scrollIntoView();
+};
+$("word").onclick=()=>{
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob(["\ufeff<html><meta charset='utf-8'><body>"+$("out").innerHTML+"</body></html>"],{type:"application/msword"}));
+  a.download="planeacion.doc";a.click();
+};
+</script></body></html>
