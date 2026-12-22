@@ -71,16 +71,18 @@ const BANCO={
 ["Iniciar un juego cooperativo explicando las reglas y preguntando qué acuerdos hacen falta","Jugar en parejas o equipos, rotando turnos y apoyándose ante las dificultades","Sentados en círculo, señalar la tarjeta de cómo se sintieron y explicar por qué"],
 ["Observarse en el espejo o en fotografías y preguntar: ¿qué me gusta?, ¿qué puedo hacer solo?","Representarse con dibujo, modelado o movimiento corporal","Presentarse ante el grupo y reconocer una cualidad de un compañero"]]}
 };
-const APOYO={1:"Dar consignas cortas, modelar primero y acompañar de cerca.",2:"Trabajar en parejas o equipos pequeños con preguntas guía.",3:"Dar mayor autonomía, asignar roles y pedir que expliquen y registren."};
+const EXTRA={
+"Lenguajes":["Ronda de cantos, rimas o trabalenguas acompañados con palmas y movimientos","Explorar libros de la biblioteca del aula y comentar sus imágenes","Pintar o modelar libremente con una técnica nueva","Montar una pequeña galería y explicar cada producción","Jugar a adivinar emociones o personajes con mímica"],
+"Saberes":["Recorrer el patio buscando objetos para observar y comparar","Jugar a clasificar y contar colecciones","Hacer un experimento sencillo, anticipar y comprobar el resultado","Buscar formas geométricas en el aula","Registrar los hallazgos en una tabla con dibujos"],
+"Ética":["Entrevistar a un familiar y compartir su respuesta","Recorrer la escuela para identificar qué se puede cuidar o mejorar","Elaborar carteles con acuerdos o mensajes para la comunidad","Comparar cómo celebra o vive cada familia","Ubicar lugares conocidos en un croquis"],
+"Humano":["Activación física con música, imitando movimientos","Juego tradicional con turnos y reglas acordadas","Nombrar emociones con tarjetas y gestos","Realizar un reto en parejas donde necesiten ayudarse","Ejercicio de respiración y relajación"]
+};
 function detalle(x,i,g,central){
-  const b=BANCO[Object.keys(BANCO).find(c=>x.campo.includes(c))||"Lenguajes"];
-  const v=b.a[i%b.a.length];
-  const li=(t,v)=>`<br><b>${t}:</b> ${esc(v)}`;
-  return li("Inicio (15 min)",central?v[0]+". Tema: "+(x.ctx||x.cont):"Saludo, recordar lo del día anterior y presentar el propósito de hoy")+
-    li("Desarrollo (30 min)",central?v[1]+". Después: "+v[2]:"Trabajar la actividad en plenaria y equipos, anotando las ideas de niñas y niños en un papelógrafo")+
-    li("Cierre (10 min)","En asamblea: ¿qué hicimos?, ¿qué descubrimos?, ¿qué fue difícil?")+
-    li("Materiales",central?b.m:"papelógrafo, plumones, hojas y colores")+
-    li("Ajuste por grado",APOYO[g])+li("Qué observar",pda(x.pda,g));
+  const k=Object.keys(BANCO).find(c=>x.campo.includes(c))||"Lenguajes";
+  const b=BANCO[k],v=b.a[i%b.a.length],e=EXTRA[k];
+  const extra=[0,1,2].map(n=>e[(i*3+n)%e.length]);
+  const lista=central?[...v,...extra]:["Conversamos en asamblea con preguntas sobre el tema","Anotamos las ideas y propuestas de niñas y niños",...extra.slice(0,2),"Representamos lo conversado con dibujos"];
+  return "<br>"+lista.map(a=>"• "+esc(a)).join("<br>")+"<br><b>Materiales:</b> "+esc(central?b.m:"papelógrafo, plumones, hojas y colores");
 }
 function texto(el){
   const c=el.cloneNode(true);
@@ -145,7 +147,7 @@ $("gen").onclick=()=>{
       if(act===1){t=acciones[Math.floor(k/sel.length)%acciones.length](sel[k%sel.length]);k++;if(j<ap.length)t=t.replace(/\.+$/,"")+". Apoyo: "+ap[j++]}
       else if(d===1)t+=` ("${nom}")`;
       const central=act===1,x=central?sel[(k-1)%sel.length]:sel[(d-1)%sel.length];
-      dias.push(`<p><b>Día ${d}. ${fase}:</b> ${esc(t.replace(/\.+$/,""))}.${detalle(x,central?Math.floor((k-1)/sel.length):0,g,central)}</p>`);
+      dias.push(`<p><b>Día ${d}. ${fase}:</b> ${esc(t.replace(/\.+$/,""))}.${detalle(x,central?Math.floor((k-1)/sel.length):d,g,central)}</p>`);
     }
   }
   const lista=a=>a.map((t,i)=>`${i+1}. ${esc(t)}`).join("<br>");
@@ -170,7 +172,7 @@ $("ia").onclick=async()=>{
     const ps=[...td.querySelectorAll("p")];
     return tr.cells[0].textContent+":\n"+(ps.length?ps.map(p=>p.textContent).join("\n\n"):td.textContent);
   }).join("\n\n");
-  const t=`Actúa como asesora pedagógica de preescolar en México (Programa Sintético fase 2). Amplía esta planeación para ${$("grado").value}° grado. Conserva los contenidos, PDA, ejes, momentos de la modalidad y número de días. En cada día redacta actividades nuevas y variadas con inicio, desarrollo y cierre, preguntas detonadoras, organización del grupo, materiales, ajustes para la inclusión y aspectos a evaluar. No inventes datos de niñas o niños.\n\n${plano}`;
+  const t=`Actúa como asesora pedagógica de preescolar en México (Programa Sintético fase 2). Amplía esta planeación para ${$("grado").value}° grado. Conserva los contenidos, PDA, ejes, momentos de la modalidad y número de días. En cada día redacta al menos 6 actividades nuevas y variadas en forma de lista, sin separar en inicio, desarrollo y cierre, con preguntas detonadoras, organización del grupo, materiales, ajustes para la inclusión y aspectos a evaluar. No inventes datos de niñas o niños.\n\n${plano}`;
   $("iatxt").value=t;$("iatxt").hidden=false;
   try{await navigator.clipboard.writeText(t);$("iamsg").textContent="Copiada. Pégala en tu chat de IA."}
   catch(e){$("iatxt").select();$("iamsg").textContent="Mantén presionado el texto y cópialo."}
