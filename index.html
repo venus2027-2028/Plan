@@ -33,7 +33,7 @@ td:first-child{width:28%;font-weight:700}
 <button id="gen">Generar planeación</button>
 </div></div>
 <div id="out" contenteditable="true"></div>
-<div class="no" id="acc" hidden><button id="word">Descargar en Word</button><button onclick="print()">Imprimir o guardar PDF</button></div>
+<div class="no" id="acc" hidden><button id="ia">Copiar instrucción para IA</button><p id="iamsg"></p><textarea id="iatxt" rows="8" style="width:100%" hidden></textarea><button id="word">Descargar en Word</button><button onclick="print()">Imprimir o guardar PDF</button></div>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -57,6 +57,31 @@ function apoyos(){
 }
 apoyos();
 $("grado").addEventListener("change",apoyos);
+const BANCO={
+"Lenguajes":{m:"cuentos, imágenes, música, pinturas, crayolas, papel y material de reúso",a:[
+["Presentar un cuento, canción o imagen relacionada y preguntar: ¿qué ven o escuchan?, ¿qué les hace sentir?","En equipos de 3 o 4, elegir cómo expresarlo (dibujo, modelado, canto o dramatización) y explorar los materiales","Cada equipo crea su producción mientras la educadora pregunta: ¿por qué eligieron ese color, sonido o movimiento?"],
+["Narrar una historia o anécdota de la comunidad, haciendo pausas para que anticipen qué pasará","Reconstruir la historia en orden con dibujos: inicio, desarrollo y final","Contarla a otro equipo usando sus dibujos, títeres o gestos"]]},
+"Saberes":{m:"objetos del entorno, lupas, recipientes, hojas de registro y material de reúso",a:[
+["Mostrar los objetos y registrar hipótesis: ¿cómo son?, ¿para qué sirven?, ¿qué creen que pasará si...?","En equipos, observar, tocar, comparar y clasificar por color, tamaño, forma o textura","Contar, registrar con dibujos o marcas y contrastar con lo que pensaban"],
+["Plantear un reto: construir o resolver algo con los materiales disponibles","Probar distintas soluciones, medir con pasos, manos u objetos y ajustar","Explicar qué funcionó, qué no y por qué creen que ocurrió"]]},
+"Ética":{m:"fotografías, objetos de la comunidad, mapa o croquis, cartulinas y colores",a:[
+["Observar fotografías u objetos de la comunidad y preguntar: ¿qué conocen?, ¿quién de su familia lo hace?","Escuchar a un familiar o persona invitada y formular preguntas previamente acordadas","Representar lo aprendido en un mural colectivo y comentar cómo podemos cuidarlo"],
+["Presentar una situación cercana relacionada y preguntar: ¿qué está pasando?, ¿a quién afecta?","En pequeños grupos proponer acciones y elegir una mediante votación","Realizar la acción, por ejemplo un cartel, una campaña o el cuidado de un espacio"]]},
+"Humano":{m:"espejos, fotografías familiares, pelotas, aros, música y tarjetas de emociones",a:[
+["Iniciar un juego cooperativo explicando las reglas y preguntando qué acuerdos hacen falta","Jugar en parejas o equipos, rotando turnos y apoyándose ante las dificultades","Sentados en círculo, señalar la tarjeta de cómo se sintieron y explicar por qué"],
+["Observarse en el espejo o en fotografías y preguntar: ¿qué me gusta?, ¿qué puedo hacer solo?","Representarse con dibujo, modelado o movimiento corporal","Presentarse ante el grupo y reconocer una cualidad de un compañero"]]}
+};
+const APOYO={1:"Dar consignas cortas, modelar primero y acompañar de cerca.",2:"Trabajar en parejas o equipos pequeños con preguntas guía.",3:"Dar mayor autonomía, asignar roles y pedir que expliquen y registren."};
+function detalle(x,i,g,central){
+  const b=BANCO[Object.keys(BANCO).find(c=>x.campo.includes(c))||"Lenguajes"];
+  const v=b.a[i%b.a.length];
+  const li=(t,v)=>`<br><b>${t}:</b> ${esc(v)}`;
+  return li("Inicio (15 min)",central?v[0]+". Tema: "+(x.ctx||x.cont):"Saludo, recordar lo del día anterior y presentar el propósito de hoy")+
+    li("Desarrollo (30 min)",central?v[1]+". Después: "+v[2]:"Trabajar la actividad en plenaria y equipos, anotando las ideas de niñas y niños en un papelógrafo")+
+    li("Cierre (10 min)","En asamblea: ¿qué hicimos?, ¿qué descubrimos?, ¿qué fue difícil?")+
+    li("Materiales",central?b.m:"papelógrafo, plumones, hojas y colores")+
+    li("Ajuste por grado",APOYO[g])+li("Qué observar",pda(x.pda,g));
+}
 function texto(el){
   const c=el.cloneNode(true);
   c.querySelectorAll("br").forEach(b=>b.replaceWith("\n"));
@@ -119,7 +144,8 @@ $("gen").onclick=()=>{
       let t=act;
       if(act===1){t=acciones[Math.floor(k/sel.length)%acciones.length](sel[k%sel.length]);k++;if(j<ap.length)t=t.replace(/\.+$/,"")+". Apoyo: "+ap[j++]}
       else if(d===1)t+=` ("${nom}")`;
-      dias.push(`<p><b>Día ${d}. ${fase}:</b> ${esc(t.replace(/\.+$/,""))}.</p>`);
+      const central=act===1,x=central?sel[(k-1)%sel.length]:sel[(d-1)%sel.length];
+      dias.push(`<p><b>Día ${d}. ${fase}:</b> ${esc(t.replace(/\.+$/,""))}.${detalle(x,central?Math.floor((k-1)/sel.length):0,g,central)}</p>`);
     }
   }
   const lista=a=>a.map((t,i)=>`${i+1}. ${esc(t)}`).join("<br>");
@@ -133,6 +159,21 @@ $("gen").onclick=()=>{
     fila("Evaluación formativa",esc($("eval").value))+fila("Secuencia de actividades",dias.join(""))+
     `</table><p><br><br>_______________ Educadora &nbsp;&nbsp;&nbsp; _______________ Director(a)</p>`;
   $("acc").hidden=false;$("out").scrollIntoView();
+};
+$("ia").onclick=async()=>{
+  const c=$("out").cloneNode(true);
+  c.firstElementChild?.remove();
+  [...c.children].filter(e=>e.tagName==="P").forEach(e=>e.remove());
+  const plano=[...c.querySelectorAll("tr")].map(tr=>{
+    const td=tr.cells[1].cloneNode(true);
+    td.querySelectorAll("br").forEach(b=>b.replaceWith("\n"));
+    const ps=[...td.querySelectorAll("p")];
+    return tr.cells[0].textContent+":\n"+(ps.length?ps.map(p=>p.textContent).join("\n\n"):td.textContent);
+  }).join("\n\n");
+  const t=`Actúa como asesora pedagógica de preescolar en México (Programa Sintético fase 2). Amplía esta planeación para ${$("grado").value}° grado. Conserva los contenidos, PDA, ejes, momentos de la modalidad y número de días. En cada día redacta actividades nuevas y variadas con inicio, desarrollo y cierre, preguntas detonadoras, organización del grupo, materiales, ajustes para la inclusión y aspectos a evaluar. No inventes datos de niñas o niños.\n\n${plano}`;
+  $("iatxt").value=t;$("iatxt").hidden=false;
+  try{await navigator.clipboard.writeText(t);$("iamsg").textContent="Copiada. Pégala en tu chat de IA."}
+  catch(e){$("iatxt").select();$("iamsg").textContent="Mantén presionado el texto y cópialo."}
 };
 $("word").onclick=()=>{
   const a=document.createElement("a");
