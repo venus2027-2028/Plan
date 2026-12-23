@@ -11,7 +11,9 @@ label{display:block;margin:7px 0}button{background:#f5a623;border:0;border-radiu
 table{width:100%;border-collapse:collapse;font-size:.9rem}td{border:1px solid #333;padding:6px;vertical-align:top}
 td:first-child{width:28%;font-weight:700}
 @media print{.no{display:none}}
-</style></head><body>
+body.lock>:not(#gate){display:none!important}body:not(.lock)>#gate{display:none}
+</style></head><body class="lock">
+<div id="gate" class="no"><h1>Planeación Preescolar</h1><input id="clave" placeholder="Escribe tu clave" autocapitalize="characters" autocomplete="off"><button id="entrar">Entrar</button><p id="gmsg"></p></div>
 <div class="no">
 <h1>Planeación Preescolar</h1>
 <h2>1. Sube tu programa Analítico (.docx)</h2>
@@ -182,4 +184,19 @@ $("word").onclick=()=>{
   a.href=URL.createObjectURL(new Blob(["\ufeff<html><meta charset='utf-8'><body>"+$("out").innerHTML+"</body></html>"],{type:"application/msword"}));
   a.download="planeacion.doc";a.click();
 };
+const CLAVES=["fae6680978e40a1aeed767163b222730255b35e6d8a74d78e98eb790a9d78327", "8ca15bdac15ca9f45e38cad1cbc853e95acfeeb0076d9a179916535dc01089f7", "d7612149c34553004c7f0eb69f46c929ccd65ecae26519cf0950fc066da6d0bf", "8beba2e47ed1fe81a94325163322334c0a8b8757d45c1e52de5f5e70e7d7c7a0", "220d49e4197d20d98d4075cad7c789970dbf6a6182d8eb9457ab479ce5c33faf", "255cf7454ec62b2fab7b797713d2a3c0c0e62217fea9d961fe363355481f33ef", "8b8e775ebf20a27cd50aab75f2a527b19b5c0e03025226f02ea6b16bd63d946e", "9e61127b8637fae6f38fd4ea44ec741d0e58839194276b3f6faf4b13696edbcb", "af904ba14b8391ef06ca347b4fc0a2a7506ade77e4321c972903d72c56bca165", "4e1bc03636d689d94d2d2068f7a79bdd0ffe32b0e6aa526125fc050970ba3e74"];
+async function valida(k){
+  const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(k));
+  return CLAVES.includes([...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join(""));
+}
+async function entrar(k){
+  if(!await valida(k))return false;
+  document.body.classList.remove("lock");
+  try{localStorage.setItem("clavePlaneacion",k)}catch(e){}
+  return true;
+}
+document.getElementById("entrar").onclick=async()=>{
+  if(!await entrar(document.getElementById("clave").value.trim().toUpperCase()))document.getElementById("gmsg").textContent="Clave incorrecta.";
+};
+try{const k=localStorage.getItem("clavePlaneacion");if(k)entrar(k)}catch(e){}
 </script></body></html>
